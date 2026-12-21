@@ -1,0 +1,31 @@
+[
+  {
+    "category": "Hot & Cold Beverages",
+    "items": [
+      { "id": 1, "name": "Masala Chai", "price": 20 },
+      { "id": 2, "name": "Hot Coffee", "price": 40 },
+      { "id": 3, "name": "Cold Coffee", "price": 80 },
+      { "id": 4, "name": "Cold Coffee with Ice Cream", "price": 110 },
+      { "id": 5, "name": "Fresh Lime Soda", "price": 50 }
+    ]
+  },
+  {
+    "category": "Fast Food & Snacks",
+    "items": [
+      { "id": 6, "name": "Classic Veg Burger", "price": 60 },
+      { "id": 7, "name": "Cheese Grilled Sandwich", "price": 90 },
+      { "id": 8, "name": "French Fries", "price": 70 },
+      { "id": 9, "name": "Veg Momos (8 pcs)", "price": 60 },
+      { "id": 10, "name": "Masala Maggi", "price": 50 }
+    ]
+  },
+  {
+    "category": "Pizza & Pasta",
+    "items": [
+      { "id": 11, "name": "Margherita Pizza", "price": 140 },
+      { "id": 12, "name": "Farmhouse Veg Pizza", "price": 190 },
+      { "id": 13, "name": "Red Sauce Pasta", "price": 120 },
+      { "id": 14, "name": "White Sauce Pasta", "price": 130 }
+    ]
+  }
+]
