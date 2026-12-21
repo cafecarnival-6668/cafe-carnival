@@ -1,1 +1,138 @@
 <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAFE CARNIVAL | Admin</title><link rel="stylesheet" href="/style.css"></head><body><main class="admin-wrap"><section id="loginBox" class="login"><h1>☕ CAFE CARNIVAL</h1><h2>Admin Login</h2><input id="password" type="password" placeholder="Admin password"><button id="loginBtn" class="btn primary" style="margin-top:12px">Login</button><p id="loginMsg" class="message"></p></section><section id="dashboard" hidden><div class="admin-top"><div><p class="eyebrow">MANAGEMENT PANEL</p><h1>CAFE CARNIVAL</h1></div><button id="logout" class="btn">Logout</button></div><div class="stats"><div class="stat">Today's Orders<strong id="ordersToday">0</strong></div><div class="stat">Today's Sales<strong id="salesToday">₹0</strong></div><div class="stat">Pending / Preparing<strong id="pending">0</strong></div></div><section class="panel"><h2>Live Orders</h2><p class="muted">Orders refresh automatically every 5 seconds.</p><div id="orders">Loading…</div></section><section class="panel"><h2>Manage Menu</h2><form id="addItem" class="admin-form"><label>Name<input name="name" required placeholder="Item name"></label><label>Category<input name="category" required placeholder="Snacks"></label><label>Price (₹)<input name="price" type="number" min="0" required placeholder="80"></label><button class="btn gold">Add Item</button></form><div id="menuAdmin"></div></section><section class="panel"><h2>10 Table QR Codes</h2><p class="muted">Live website par deploy karne ke baad har QR ko download/print karein.</p><div id="qrs" class="qr-grid"></div></section></section></main><script src="/admin.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - CAFE CARNIVAL</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body { background: #f4f1ee; color: #2d1e17; padding: 16px; }
+    .container { max-width: 600px; margin: 0 auto; }
+    header { background: #4e2a1e; color: #fff; padding: 16px; border-radius: 12px; text-align: center; margin-bottom: 16px; }
+    .card { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+    h2 { font-size: 17px; margin-bottom: 12px; color: #4e2a1e; }
+    input, select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #d5c7bc; border-radius: 8px; font-size: 14px; }
+    .btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .btn-add { background: #ff9f43; color: #fff; }
+    .btn-copy { background: #25D366; color: #fff; margin-top: 8px; }
+    .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+    .item-row:last-child { border-bottom: none; }
+    .btn-del { background: #e74c3c; color: #fff; border: none; padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .cat-header { font-weight: bold; color: #d35400; margin-top: 12px; font-size: 15px; }
+    textarea { width: 100%; height: 140px; padding: 10px; border-radius: 8px; border: 1px solid #ccc; font-family: monospace; font-size: 12px; margin-top: 10px; }
+    .note { font-size: 13px; color: #555; margin-top: 8px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>CAFE CARNIVAL - Admin Panel</h1>
+      <p>Menu Add / Delete Karein</p>
+    </header>
+
+    <div class="card">
+      <h2>Naya Item Jodein</h2>
+      <input type="text" id="newCat" placeholder="Category (e.g. Fast Food & Snacks)" list="catList" />
+      <datalist id="catList"></datalist>
+      <input type="text" id="newName" placeholder="Item ka naam (e.g. Paneer Roll)" />
+      <input type="number" id="newPrice" placeholder="Price (₹)" />
+      <button class="btn btn-add" onclick="addItem()">+ Add Item</button>
+    </div>
+
+    <div class="card">
+      <h2>Current Menu</h2>
+      <div id="menuList">Loading...</div>
+    </div>
+
+    <div class="card">
+      <h2>Save Kaise Karein?</h2>
+      <p class="note">Item add/delete karne ke baad niche <b>Copy JSON</b> button dabayein, phir GitHub par <b>menu.json</b> khol kar purana code hata kar ye naya code paste aur Commit kar dein.</p>
+      <button class="btn btn-copy" onclick="copyJSON()">Copy Updated JSON</button>
+      <textarea id="jsonOutput" readonly></textarea>
+    </div>
+  </div>
+
+  <script>
+    let menuData = [];
+
+    async function loadMenu() {
+      try {
+        const res = await fetch("menu.json?v=" + Date.now());
+        menuData = await res.json();
+      } catch (e) {
+        menuData = [];
+      }
+      render();
+    }
+
+    function render() {
+      const list = document.getElementById("menuList");
+      const datalist = document.getElementById("catList");
+      list.innerHTML = "";
+      datalist.innerHTML = "";
+
+      menuData.forEach((group, gIndex) => {
+        const opt = document.createElement("option");
+        opt.value = group.category;
+        datalist.appendChild(opt);
+
+        const ch = document.createElement("div");
+        ch.className = "cat-header";
+        ch.textContent = group.category;
+        list.appendChild(ch);
+
+        group.items.forEach((item, iIndex) => {
+          const row = document.createElement("div");
+          row.className = "item-row";
+          row.innerHTML = `
+            <div><strong>${item.name}</strong> — ₹${item.price}</div>
+            <button class="btn-del" onclick="deleteItem(${gIndex}, ${iIndex})">Delete</button>
+          `;
+          list.appendChild(row);
+        });
+      });
+
+      document.getElementById("jsonOutput").value = JSON.stringify(menuData, null, 2);
+    }
+
+    function addItem() {
+      const cat = document.getElementById("newCat").value.trim();
+      const name = document.getElementById("newName").value.trim();
+      const price = Number(document.getElementById("newPrice").value);
+      if (!cat || !name || !price) {
+        alert("Category, Item Name aur Price teeno bharo!");
+        return;
+      }
+
+      let group = menuData.find(g => g.category.toLowerCase() === cat.toLowerCase());
+      if (!group) {
+        group = { category: cat, items: [] };
+        menuData.push(group);
+      }
+
+      group.items.push({ id: Date.now(), name, price });
+      document.getElementById("newName").value = "";
+      document.getElementById("newPrice").value = "";
+      render();
+    }
+
+    function deleteItem(gIndex, iIndex) {
+      menuData[gIndex].items.splice(iIndex, 1);
+      if (menuData[gIndex].items.length === 0) {
+        menuData.splice(gIndex, 1);
+      }
+      render();
+    }
+
+    function copyJSON() {
+      const text = document.getElementById("jsonOutput");
+      text.select();
+      navigator.clipboard.writeText(text.value);
+      alert("JSON Copy ho gaya! Ab ise GitHub ke menu.json me paste karke Commit kar dein.");
+    }
+
+    loadMenu();
+  </script>
+</body>
+</html>
